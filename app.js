@@ -40,6 +40,15 @@ app.use("/livros", verificarLogin, livrosRotas);
 app.use("/admin", verificarLogin, verificarAdmin, adminRotas);
 app.use("/contas", verificarLogin, verificarAdmin, contasRotas);
 
+app.use("/admin", adminRotas);
+app.use("/contas", contasRotas);
+
+app.get("/", (req, res) => {
+  res.render("livros/home");
+});
+
+app.use("/livros", livrosRotas);
+
 const PORT = process.env.PORT || 3000;
 
 async function conectarBD() {
