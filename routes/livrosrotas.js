@@ -1,60 +1,71 @@
-const express = require('express');
+// routes/livrosrotas.js
+const express = require("express");
 const router = express.Router();
+const Livro = require("../models/livro.model");
 
-// Array na memória que simula o banco de dados
-let listadeLivros = [
-    { id: 1, titulo: "Exemplo de Livro", autor: "Autor Exemplo", estadoConservacao: "Muito Bom" }
-];
-
-// Exibir formulário e listagem
-router.get('/doar', (req, res) => {
-    res.render('livros/doar', { livros: listadeLivros });
+router.get("/doar", async (req, res) => {
+  try {
+    const livros = await Livro.findAll({ raw: true });
+    res.render("livros/doar", { livros });
+  } catch (erro) {
+    console.error("Erro ao listar livros:", erro);
+    res.status(500).send("Erro ao carregar os livros.");
+  }
 });
 
-// Exibir recibo de uma doação
-router.get('/doar/recibo/:id', (req, res) => {
-    const id = Number(req.params.id);
-    const livro = listadeLivros.find(item => item.id === id);
+router.get("/doar/recibo/:id", async (req, res) => {
+  try {
+    const livro = await Livro.findByPk(req.params.id, { raw: true });
 
     if (!livro) {
-        return res.status(404).send('Doação não encontrada.');
+      return res.status(404).send("Doação não encontrada.");
     }
 
     const recibo = {
-        ...livro,
-        dataDoacao: livro.dataDoacao
-            ? new Intl.DateTimeFormat('pt-BR', {
-                dateStyle: 'long',
-                timeStyle: 'short'
-            }).format(new Date(livro.dataDoacao))
-            : 'Não registrada'
+      ...livro,
+      dataDoacao: livro.dataDoacao
+        ? new Intl.DateTimeFormat("pt-BR", {
+            dateStyle: "long",
+            timeStyle: "short",
+          }).format(new Date(livro.dataDoacao))
+        : "Não registrada",
     };
 
-    res.render('livros/recibo', { livro: recibo });
+    res.render("livros/recibo", { livro: recibo });
+  } catch (erro) {
+    console.error("Erro ao carregar recibo:", erro);
+    res.status(500).send("Erro ao carregar o recibo.");
+  }
 });
 
-// Cadastrar nova doação
-router.post('/doar/add', (req, res) => {
-    const { titulo, autor, estadoConservacao } = req.body;
-    
-    const novoLivro = {
-        id: Date.now(), // Gera um ID único simples usando o timestamp
-        titulo,
-        autor,
-        estadoConservacao,
-        dataDoacao: new Date().toISOString()
-    };
+router.post("/doar/add", async (req, res) => {
+  const { titulo, autor, estadoConservacao } = req.body;
 
-    listadeLivros.push(novoLivro);
+  try {
+    const novoLivro = await Livro.create({
+      titulo,
+      autor,
+      estadoConservacao,
+      dataDoacao: new Date(),
+    });
+
     res.redirect(`/livros/doar/recibo/${novoLivro.id}`);
+  } catch (erro) {
+    console.error("Erro ao cadastrar doação:", erro);
+    res.status(500).send("Não foi possível registrar a doação.");
+  }
 });
 
-// Remover doação
-router.post('/doar/remove', (req, res) => {
-    const { id } = req.body;
-    // Filtra a lista removendo o livro com o ID enviado
-    listadeLivros = listadeLivros.filter(livro => livro.id !== parseInt(id));
-    res.redirect('/livros/doar');
+router.post("/doar/remove", async (req, res) => {
+  const { id } = req.body;
+
+  try {
+    await Livro.destroy({ where: { id } });
+    res.redirect("/livros/doar");
+  } catch (erro) {
+    console.error("Erro ao remover doação:", erro);
+    res.status(500).send("Não foi possível remover a doação.");
+  }
 });
 
 module.exports = router;
