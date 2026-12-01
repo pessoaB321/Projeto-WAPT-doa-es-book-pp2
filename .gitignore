@@ -1,1 +1,4 @@
-node_modules/
+.gitignore/
+frontend-react/node_modules/
+.env
+
