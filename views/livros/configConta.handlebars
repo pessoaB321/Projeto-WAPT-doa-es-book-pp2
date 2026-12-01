@@ -44,7 +44,12 @@
                 <button type="submit">Salvar</button>
             </form>
         {{/if}}
-        <p><a href="/contas">Voltar para a lista</a></p>
+        {{#if editando}}
+            <p><a href="/contas">Voltar para a lista</a></p>
+        {{else}}
+            <p>Já tem conta? <a href="/contas/login">Entre aqui</a></p>
+            <p><a href="/">Voltar para o início</a></p>
+        {{/if}}
     </div>
 </body>
 </html>
