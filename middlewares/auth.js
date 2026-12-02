@@ -22,4 +22,20 @@ function verificarAdmin(req, res, next) {
   next();
 }
 
-module.exports = { verificarLogin, verificarAdmin };
+function verificarUsuario(req, res, next) {
+  if (!req.session || !req.session.usuario) {
+    return res.redirect("/login");
+  }
+
+  if (req.session.usuario.tipo !== "usuario") {
+    return res.status(403).render("login/acessoNegado", {
+      mensagem:
+        "Acesso negado! Apenas usuários podem acessar esta área.",
+    });
+  }
+
+  res.locals.usuarioLogado = req.session.usuario;
+  next();
+}
+
+module.exports = { verificarLogin, verificarAdmin, verificarUsuario };

@@ -16,6 +16,9 @@ Livro.belongsTo(Categoria, { foreignKey: "categoriaId" });
 Conta.hasMany(Doacao, { foreignKey: "contaId" });
 Doacao.belongsTo(Conta, { foreignKey: "contaId" });
 
+Conta.hasMany(Livro, { foreignKey: "contaId", onDelete: "CASCADE" });
+Livro.belongsTo(Conta, { foreignKey: "contaId" });
+
 Livro.hasMany(Doacao, { foreignKey: "livroId" });
 Doacao.belongsTo(Livro, { foreignKey: "livroId" });
 

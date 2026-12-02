@@ -49,7 +49,14 @@ router.post('/novo', async (req, res) => {
             });
         }
 
-        await Administrador.create({ nome, email, senha, cargo, status, foto });
+        await Administrador.create({
+            nome,
+            email,
+            senha: await Administrador.hashSenha(senha),
+            cargo,
+            status,
+            foto
+        });
         res.redirect('/admin');
     } catch (erro) {
         console.error('Erro ao cadastrar administrador:', erro);
@@ -104,7 +111,14 @@ router.post('/editar/:id', async (req, res) => {
         }
 
         await Administrador.update(
-            { nome, email, senha, cargo, status, foto },
+            {
+                nome,
+                email,
+                senha: await Administrador.hashSenha(senha),
+                cargo,
+                status,
+                foto
+            },
             { where: { id } }
         );
         res.redirect('/admin');

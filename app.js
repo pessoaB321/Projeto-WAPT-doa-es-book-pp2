@@ -87,26 +87,27 @@ app.get("/api/livros", async (req, res) => {
 app.use("/", authRotas);
 
 app.get("/", verificarLogin, async (req, res) => {
-  let usuario = null;
-  if (req.session.userId) {
-    const conta = await Conta.findByPk(req.session.userId, {
-      attributes: ["id", "nome", "email"],
-    });
+  const usuario = req.session.usuario;
+  const isAdmin = usuario.tipo === "admin";
+  const isUsuario = usuario.tipo === "usuario";
+  const totalContas = isAdmin ? await Conta.count() : 0;
+  const totalLivros = isAdmin
+    ? await Livro.count({ where: { status: "Pendente" } })
+    : 0;
 
-    if (conta) {
-      usuario = conta.get({ plain: true });
-    } else {
-      delete req.session.userId;
-    }
-  }
-
-  res.render("livros/home", { usuario });
+  res.render("livros/home", {
+    usuario,
+    isAdmin,
+    isUsuario,
+    totalContas,
+    totalLivros,
+  });
 });
 
-app.use("/admin", adminRotas);
+app.use("/admin", verificarLogin, authMiddleware.verificarAdmin, adminRotas);
 app.use("/contas", contasRotas);
 app.use("/livros", verificarLogin, livrosRotas);
-app.use("/extras", verificarLogin, extrasRotas);
+app.use("/extras", verificarLogin, authMiddleware.verificarAdmin, extrasRotas);
 
 const PORT = process.env.PORT || 3000;
 

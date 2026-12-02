@@ -181,10 +181,13 @@
         <div class="top-actions">
             {{#if usuario}}
                 <span style="font-size: 14px;">Olá, <strong>{{usuario.nome}}</strong></span>
-                <a href="/contas/logout" class="outline-btn">Sair</a>
+                {{#if isUsuario}}
+                    <a href="/contas/minha" class="outline-btn">Minha conta</a>
+                {{/if}}
+                <a href="/logout" class="outline-btn">Sair</a>
             {{else}}
                 <a href="/contas" class="link-btn">Conta de usuário</a>
-                <a href="/admin" class="outline-btn">Conta de administrador</a>
+                <a href="/admin/login" class="outline-btn">Conta de administrador</a>
             {{/if}}
         </div>
     </header>
@@ -196,6 +199,7 @@
                 <h1>Transforme vidas doando livros que você já leu</h1>
                 <p>Ajude a compartilhar conhecimento com novos leitores. Cadastre um livro para doação ou acompanhe o acervo comunitário disponível.</p>
                 <div class="hero-buttons">
+                    {{#if isUsuario}}
                     <a href="/livros/doar" class="primary-btn">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <path d="M12 5v14M5 12h14"/>
@@ -203,6 +207,11 @@
                         Doar livros
                     </a>
                     <a href="/livros/doar" class="secondary-btn">Ver livros cadastrados</a>
+                    {{/if}}
+                    {{#if isAdmin}}
+                    <a href="/contas" class="primary-btn">Gerenciar contas ({{totalContas}})</a>
+                    <a href="/livros/aprovacoes" class="secondary-btn">Livros pendentes ({{totalLivros}})</a>
+                    {{/if}}
                 </div>
             </div>
             <div class="hero-illustration" aria-hidden="true">
@@ -218,10 +227,10 @@
             </div>
         </section>
 
+        {{#if isAdmin}}
         <section aria-labelledby="navigation-title">
             <div class="section-header">
-                <h2 id="navigation-title" class="section-title">Gerenciamento & Relacionamentos do Sistema</h2>
-                <p class="section-subtitle">Acesse os módulos completos integrados ao banco de dados</p>
+                <h2 id="navigation-title" class="section-title">Gerenciamento </h2>
             </div>
             <nav class="navigation" aria-label="Acessos principais">
                 <a href="/extras/doacoes" class="nav-card">
@@ -231,10 +240,10 @@
                                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                             </svg>
                         </div>
-                        <span class="card-badge">1-N</span>
+                        
                     </div>
                     <span class="card-title">Registro de Doações</span>
-                    <span class="card-description">Vincular doadores (Contas) e Livros doados no sistema.</span>
+                    
                 </a>
 
                 <a href="/extras/categorias" class="nav-card">
@@ -244,10 +253,10 @@
                                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
                             </svg>
                         </div>
-                        <span class="card-badge">1-N</span>
+                        
                     </div>
                     <span class="card-title">Categorias</span>
-                    <span class="card-description">Cadastrar e gerenciar gêneros literários dos livros.</span>
+                    
                 </a>
 
                 <a href="/extras/tags" class="nav-card">
@@ -258,10 +267,10 @@
                                 <line x1="7" y1="7" x2="7.01" y2="7"/>
                             </svg>
                         </div>
-                        <span class="card-badge">N-N</span>
+                        
                     </div>
                     <span class="card-title">Tags</span>
-                    <span class="card-description">Gerenciar etiquetas e palavras-chave dos livros.</span>
+                    
                 </a>
 
                 <a href="/extras/perfis" class="nav-card">
@@ -272,17 +281,16 @@
                                 <circle cx="12" cy="7" r="4"/>
                             </svg>
                         </div>
-                        <span class="card-badge">1-1</span>
+                        
                     </div>
                     <span class="card-title">Perfis de Usuários</span>
-                    <span class="card-description">Gerenciar telefone, cidade e bio vinculados às contas.</span>
+                    
                 </a>
             </nav>
         </section>
+        {{/if}}
     </main>
 
-    <footer>
-        Doações Book &copy; 2026 — Plataforma Comunitária de Doação de Livros
-    </footer>
+    
 </body>
 </html>

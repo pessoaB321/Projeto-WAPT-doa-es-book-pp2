@@ -23,6 +23,64 @@ async function verificarSenha(senhaDigitada, senhaSalva) {
   return senhaDigitada === senhaSalva;
 }
 
+router.get("/admin/login", (req, res) => {
+  if (req.session && req.session.usuario) {
+    if (req.session.usuario.tipo === "admin") {
+      return res.redirect("/admin");
+    }
+
+    return res.status(403).render("login/acessoNegado", {
+      mensagem: "Acesso exclusivo para administradores.",
+    });
+  }
+
+  res.render("livros/loginADM");
+});
+
+router.post("/admin/login", async (req, res) => {
+  const email = (req.body.email || "").trim().toLowerCase();
+  const senha = (req.body.senha || "").trim();
+
+  if (!email || !senha) {
+    return res.status(400).render("livros/loginADM", {
+      erro: "Informe seu e-mail e senha para entrar.",
+      email,
+    });
+  }
+
+  try {
+    const admin = await Administrador.findOne({ where: { email } });
+    if (!admin || !(await verificarSenha(senha, admin.senha))) {
+      return res.status(401).render("livros/loginADM", {
+        erro: "E-mail ou senha inválidos.",
+        email,
+      });
+    }
+
+    if (admin.status === "Inativo") {
+      return res.status(403).render("livros/loginADM", {
+        erro: "Esta conta de administrador está inativa.",
+        email,
+      });
+    }
+
+    req.session.usuario = {
+      id: admin.id,
+      nome: admin.nome,
+      email: admin.email,
+      tipo: "admin",
+      cargo: admin.cargo || "Administrador",
+    };
+    return res.redirect("/admin");
+  } catch (erro) {
+    console.error("Erro ao realizar login administrativo:", erro);
+    return res.status(500).render("livros/loginADM", {
+      erro: "Erro interno ao processar o login.",
+      email,
+    });
+  }
+});
+
 router.get("/login", (req, res) => {
   if (req.session && req.session.usuario) {
     return res.redirect("/");

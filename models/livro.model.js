@@ -23,6 +23,15 @@ const Livro = sequelize.define("Livro", {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
   },
+  contaId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+  },
+  status: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    defaultValue: "Pendente",
+  },
 });
 
 module.exports = Livro;

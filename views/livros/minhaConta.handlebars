@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Minha conta</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #d8bb8f; color: #3f2a19; }
+        .card { max-width: 420px; margin: auto; background: #fff; border: 1px solid #743513; border-radius: 8px; padding: 24px; }
+        button { background: #743513; color: #fff; border: 0; border-radius: 4px; padding: 10px 14px; cursor: pointer; }
+        a { color: #743513; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <a href="/">← Voltar para Home</a>
+        <h1>Minha conta</h1>
+        <p><strong>Nome:</strong> {{usuario.nome}}</p>
+        <p><strong>E-mail:</strong> {{usuario.email}}</p>
+        <form action="/contas/delete" method="POST" onsubmit="return confirm('Excluir sua conta e todos os seus livros?');">
+            <button type="submit">Excluir minha conta e meus livros</button>
+        </form>
+    </div>
+</body>
+</html>

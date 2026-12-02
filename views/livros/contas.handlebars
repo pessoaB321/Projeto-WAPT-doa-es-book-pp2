@@ -21,8 +21,6 @@
 <body>
     <a href="/" style="font-weight:bold">← Voltar para Home</a>
     <h1>Contas</h1>
-    <a href="/contas/novo">Cadastrar nova conta</a>
-
     <div class="search-box">
         <form method="GET" action="/contas">
             <input type="text" name="busca" placeholder="Buscar por nome ou e-mail" value="{{termo}}">
@@ -38,7 +36,6 @@
             <div class="card">
                 <strong>{{this.nome}}</strong>
                 <p>E-mail: {{this.email}}</p>
-                <a href="/contas/editar/{{this.id}}">Editar</a>
                 <form class="inline" action="/contas/delete" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir esta conta?');">
                     <input type="hidden" name="id" value="{{this.id}}">
                     <button class="delete-btn" type="submit">Excluir</button>

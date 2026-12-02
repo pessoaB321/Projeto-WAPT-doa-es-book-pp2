@@ -3,6 +3,8 @@ const { promisify } = require("util");
 const express = require("express");
 const { Op } = require("sequelize");
 const Conta = require("../models/conta.Model");
+const Livro = require("../models/livro.model");
+const { verificarAdmin } = require("../middlewares/auth");
 
 const router = express.Router();
 const scrypt = promisify(crypto.scrypt);
@@ -13,7 +15,75 @@ async function hashSenha(senha) {
   return `${salt}:${hash.toString("hex")}`;
 }
 
-router.get("/", async (req, res) => {
+async function verificarSenha(senhaDigitada, senhaSalva) {
+  if (senhaSalva && senhaSalva.includes(":")) {
+    const [salt, hashOriginal] = senhaSalva.split(":");
+    const hashBuffer = await scrypt(senhaDigitada, salt, 64);
+    const hashOriginalBuffer = Buffer.from(hashOriginal, "hex");
+
+    if (hashBuffer.length !== hashOriginalBuffer.length) {
+      return false;
+    }
+    return crypto.timingSafeEqual(hashBuffer, hashOriginalBuffer);
+  }
+  return senhaDigitada === senhaSalva;
+}
+
+router.get("/login", (req, res) => {
+  if (req.session && req.session.usuario) {
+    return res.redirect("/");
+  }
+  res.render("livros/loginConta");
+});
+
+router.post("/login", async (req, res) => {
+  const email = (req.body.email || "").trim().toLowerCase();
+  const senha = req.body.senha || "";
+
+  if (!email || !senha) {
+    return res.status(400).render("livros/loginConta", {
+      erro: "Informe seu e-mail e senha para entrar.",
+    });
+
+    router.post("/logout", (req, res) => {
+      req.session.destroy(() => res.redirect("/login"));
+    });
+
+    router.get("/minha", (req, res) => {
+      const usuario = req.session && req.session.usuario;
+      if (!usuario || usuario.tipo !== "usuario") {
+        return res.status(403).render("login/acessoNegado", {
+          mensagem: "Acesso exclusivo para usuários.",
+        });
+      }
+      res.render("livros/minhaConta", { usuario });
+    });
+  }
+
+  try {
+    const conta = await Conta.findOne({ where: { email } });
+    if (conta && (await verificarSenha(senha, conta.senha))) {
+      req.session.usuario = {
+        id: conta.id,
+        nome: conta.nome,
+        email: conta.email,
+        tipo: "usuario",
+      };
+      return res.redirect("/");
+    }
+
+    return res.status(401).render("livros/loginConta", {
+      erro: "E-mail ou senha inválidos.",
+    });
+  } catch (erro) {
+    console.error("Erro ao realizar login da conta:", erro);
+    return res.status(500).render("livros/loginConta", {
+      erro: "Erro interno ao processar o login.",
+    });
+  }
+});
+
+router.get("/", verificarAdmin, async (req, res) => {
   const termo = (req.query.busca || "").toString().trim();
   const where = termo
     ? {
@@ -66,7 +136,7 @@ router.post("/novo", async (req, res) => {
     }
 
     await Conta.create({ nome, email, senha: await hashSenha(senha) });
-    res.redirect("/contas");
+    res.redirect("/contas/login");
   } catch (erro) {
     console.error("Erro ao cadastrar conta:", erro);
     res.status(500).render("livros/configConta", {
@@ -76,7 +146,7 @@ router.post("/novo", async (req, res) => {
   }
 });
 
-router.get("/editar/:id", async (req, res) => {
+router.get("/editar/:id", verificarAdmin, async (req, res) => {
   const conta = await Conta.findByPk(req.params.id, {
     raw: true,
     attributes: ["id", "nome", "email"],
@@ -89,7 +159,7 @@ router.get("/editar/:id", async (req, res) => {
   res.render("livros/configConta", { conta, editando: true });
 });
 
-router.post("/editar/:id", async (req, res) => {
+router.post("/editar/:id", verificarAdmin, async (req, res) => {
   const { id } = req.params;
   const nome = (req.body.nome || "").trim();
   const email = (req.body.email || "").trim().toLowerCase();
@@ -141,7 +211,23 @@ router.post("/editar/:id", async (req, res) => {
 
 router.post("/delete", async (req, res) => {
   try {
-    await Conta.destroy({ where: { id: req.body.id } });
+    const usuario = req.session && req.session.usuario;
+    if (!usuario) {
+      return res.redirect("/login");
+    }
+
+    const id = usuario.tipo === "admin" ? req.body.id : usuario.id;
+    if (!id) {
+      return res.status(400).send("Conta inválida.");
+    }
+
+    await Livro.destroy({ where: { contaId: id } });
+    await Conta.destroy({ where: { id } });
+
+    if (usuario.tipo === "usuario") {
+      req.session.destroy(() => res.redirect("/login"));
+      return;
+    }
     res.redirect("/contas");
   } catch (erro) {
     console.error("Erro ao excluir conta:", erro);

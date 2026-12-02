@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Aprovação de livros</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #d8bb8f; color: #3f2a19; }
+        .container { max-width: 760px; margin: auto; }
+        .card { background: #fff; border: 1px solid #743513; border-radius: 8px; padding: 16px; margin: 12px 0; }
+        .actions { display: flex; gap: 8px; }
+        button { border: 0; border-radius: 4px; padding: 8px 12px; cursor: pointer; color: #fff; }
+        .approve { background: #39743a; }
+        .reject { background: #743513; }
+        a { color: #743513; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/">← Voltar para Home</a>
+        <h1>Livros aguardando aprovação</h1>
+        {{#each livros}}
+            <div class="card">
+                <h3>{{this.titulo}}</h3>
+                <p>Autor: {{this.autor}}</p>
+                <p>Conservação: {{this.estadoConservacao}}</p>
+                <div class="actions">
+                    <form action="/livros/aprovacoes/{{this.id}}" method="POST">
+                        <input type="hidden" name="decisao" value="Aprovado">
+                        <button class="approve" type="submit">Aprovar</button>
+                    </form>
+                    <form action="/livros/aprovacoes/{{this.id}}" method="POST">
+                        <input type="hidden" name="decisao" value="Rejeitado">
+                        <button class="reject" type="submit">Rejeitar</button>
+                    </form>
+                </div>
+            </div>
+        {{else}}
+            <p>Não há livros pendentes.</p>
+        {{/each}}
+    </div>
+</body>
+</html>
