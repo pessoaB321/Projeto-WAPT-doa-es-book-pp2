@@ -1,71 +1,157 @@
 import { useEffect, useState } from 'react';
 
+const nomesDosCampos = {
+  id: 'Código',
+  titulo: 'Título',
+  autor: 'Autor',
+  estadoConservacao: 'Estado de conservação',
+  dataDoacao: 'Data da doação',
+  contaId: 'Código da conta doadora',
+  categoriaId: 'Código da categoria',
+  status: 'Status',
+  createdAt: 'Criado em',
+  updatedAt: 'Atualizado em',
+};
+
+function formatarValor(campo, valor) {
+  if (valor === null || valor === undefined || valor === '') {
+    return 'Não informado';
+  }
+
+  if (campo.toLowerCase().includes('data')) {
+    const data = new Date(valor);
+    if (!Number.isNaN(data.getTime())) {
+      return new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(data);
+    }
+  }
+
+  return String(valor);
+}
+
 function App() {
   const [livros, setLivros] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
-
-  async function atualizarManualmente() {
-    setCarregando(true);
-    try {
-      const resposta = await fetch('http://localhost:3000/api/livros');
-      if (!resposta.ok) throw new Error('Falha ao buscar os livros da API');
-      const dados = await resposta.json();
-      setLivros(dados);
-      setErro('');
-    } catch {
-      setErro('Não foi possível conectar ao servidor Express (porta 3000).');
-    } finally {
-      setCarregando(false);
-    }
-  }
+  const [atualizacao, setAtualizacao] = useState(0);
 
   useEffect(() => {
-    let ativo = true;
-    async function buscarInicial() {
+    const controller = new AbortController();
+
+    async function buscarLivros() {
+      setCarregando(true);
+      setErro('');
+
       try {
-        const resposta = await fetch('http://localhost:3000/api/livros');
-        if (!resposta.ok) throw new Error('Falha ao buscar os livros da API');
+        const resposta = await fetch('/api/livros', {
+          signal: controller.signal,
+        });
+
+        if (!resposta.ok) {
+          throw new Error(`O servidor respondeu com o status ${resposta.status}.`);
+        }
+
         const dados = await resposta.json();
-        if (ativo) { setLivros(dados); setErro(''); }
-      } catch {
-        if (ativo) setErro('Não foi possível conectar ao servidor Express (porta 3000).');
+        if (!Array.isArray(dados)) {
+          throw new Error('A resposta da API não contém uma lista de livros.');
+        }
+
+        setLivros(dados);
+      } catch (erroDaBusca) {
+        if (erroDaBusca.name !== 'AbortError') {
+          setErro(
+            'Não foi possível carregar os livros. Verifique se o servidor principal está rodando e tente novamente.',
+          );
+        }
       } finally {
-        if (ativo) setCarregando(false);
+        if (!controller.signal.aborted) {
+          setCarregando(false);
+        }
       }
     }
-    buscarInicial();
-    return () => { ativo = false; };
-  }, []);
+
+    buscarLivros();
+    return () => controller.abort();
+  }, [atualizacao]);
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#d8bb8f', fontFamily: 'Arial, sans-serif', color: '#3f2a19' }}>
-      <header style={{ backgroundColor: '#743513', color: '#fffaf2', padding: '20px 40px', borderBottom: '5px solid #e1bd7d', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ margin: 0, fontSize: '24px' }}>Doações Book — Catálogo React</h1>
-        <button onClick={atualizarManualmente} style={{ backgroundColor: '#e1bd7d', color: '#3f2a19', border: 'none', padding: '10px 16px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}>
-          Atualizar Lista
-        </button>
+    <div className="app">
+      <header className="cabecalho">
+        <div className="cabecalho-conteudo">
+          <div>
+            <p className="marca">DOAÇÕES BOOK</p>
+            <h1>Biblioteca solidária</h1>
+            <p className="subtitulo">
+              Livros cadastrados para doação, direto do banco de dados.
+            </p>
+          </div>
+          <button
+            className="botao-atualizar"
+            type="button"
+            onClick={() => setAtualizacao((valor) => valor + 1)}
+            disabled={carregando}
+          >
+            {carregando ? 'Carregando...' : 'Atualizar lista'}
+          </button>
+        </div>
       </header>
-      <main style={{ maxWidth: '900px', margin: '40px auto', padding: '0 20px' }}>
-        <h2 style={{ color: '#743513' }}>Livros Cadastrados no Banco de Dados</h2>
-        {carregando && <p>Carregando livros...</p>}
-        {erro && <p style={{ color: '#b00020', fontWeight: 'bold' }}>{erro}</p>}
-        {!carregando && !erro && livros.length === 0 && (
-          <div style={{ backgroundColor: '#fffaf2', padding: '24px', borderRadius: '8px', border: '1px solid #d7c3a5' }}>
-            Nenhum livro cadastrado ainda.
+
+      <main className="conteudo">
+        <section className="resumo" aria-live="polite">
+          <div>
+            <p className="sobretitulo">CATÁLOGO DE DOAÇÕES</p>
+            <h2>Livros cadastrados</h2>
+          </div>
+          {!carregando && !erro && (
+            <p className="contador">
+              {livros.length} {livros.length === 1 ? 'livro' : 'livros'}
+            </p>
+          )}
+        </section>
+
+        {carregando && <p className="mensagem">Carregando os livros...</p>}
+
+        {erro && (
+          <div className="mensagem mensagem-erro" role="alert">
+            <p>{erro}</p>
+            <button
+              className="botao-tentar"
+              type="button"
+              onClick={() => setAtualizacao((valor) => valor + 1)}
+            >
+              Tentar novamente
+            </button>
           </div>
         )}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '16px', marginTop: '20px' }}>
-          {livros.map((livro) => (
-            <div key={livro.id} style={{ backgroundColor: '#fffaf2', padding: '20px', borderRadius: '8px', border: '1px solid #d7c3a5', boxShadow: '0 8px 20px rgba(96, 69, 36, 0.14)' }}>
-              <h3 style={{ margin: '0 0 8px', color: '#743513' }}>{livro.titulo}</h3>
-              <p style={{ margin: '4px 0', color: '#76583b' }}><strong>Autor:</strong> {livro.autor}</p>
-              <span style={{ display: 'inline-block', marginTop: '10px', backgroundColor: '#f1e3cc', color: '#743513', padding: '4px 10px', borderRadius: '12px', fontSize: '13px', fontWeight: 'bold' }}>
-                {livro.estadoConservacao}
-              </span>
-            </div>
-          ))}
-        </div>
+
+        {!carregando && !erro && livros.length === 0 && (
+          <p className="mensagem">Ainda não há livros cadastrados.</p>
+        )}
+
+        {!carregando && !erro && livros.length > 0 && (
+          <div className="grade-livros">
+            {livros.map((livro) => (
+              <article className="cartao-livro" key={livro.id}>
+                <div className="cartao-cabecalho">
+                  <span className="icone-livro" aria-hidden="true">
+                    Livro
+                  </span>
+                  <h3>{livro.titulo || 'Livro sem título'}</h3>
+                </div>
+                <dl className="detalhes-livro">
+                  {Object.entries(livro).map(([campo, valor]) => (
+                    <div className="detalhe" key={campo}>
+                      <dt>{nomesDosCampos[campo] || campo}</dt>
+                      <dd>{formatarValor(campo, valor)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );

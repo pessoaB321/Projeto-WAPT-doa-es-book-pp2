@@ -4,6 +4,7 @@ const cors = require("cors");
 const path = require("path");
 const crypto = require("crypto");
 const session = require("express-session");
+const passport = require("./config/passport");
 const connectPgSimple = require("connect-pg-simple");
 const { Pool } = require("pg");
 const methodOverride = require("method-override");
@@ -13,7 +14,6 @@ const adminRotas = require("./routes/admin");
 const contasRotas = require("./routes/contas");
 const extrasRotas = require("./routes/extras");
 const authRotas = require("./routes/auth");
-
 const { sequelize, Administrador, Conta, Livro } = require("./models/index");
 const authMiddleware = require("./middlewares/auth");
 const verificarLogin =
@@ -69,6 +69,15 @@ if (process.env.NODE_ENV !== "test" && process.env.DATABASE_URL) {
 
 app.use(session(sessionOptions));
 
+app.use(passport.initialize());
+app.use(passport.session());
+app.use((req, res, next) => {
+  if (req.user && !req.session.usuario) {
+    req.session.usuario = req.user;
+  }
+  next();
+});
+
 app.engine("handlebars", engine({ defaultLayout: false }));
 app.set("view engine", "handlebars");
 app.set("views", path.join(__dirname, "views"));
@@ -112,7 +121,7 @@ app.use("/extras", verificarLogin, authMiddleware.verificarAdmin, extrasRotas);
 const PORT = process.env.PORT || 3000;
 
 async function conectarBD() {
-  await sequelize.sync({ alter: true });
+  await sequelize.sync();
   if (typeof Administrador.bootstrapFromEnvironment === "function") {
     await Administrador.bootstrapFromEnvironment();
   }
