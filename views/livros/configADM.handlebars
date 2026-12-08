@@ -58,7 +58,8 @@
             <form action="/admin/editar/{{administrador.id}}" method="POST">
                 <input type="text" name="nome" placeholder="Nome" value="{{administrador.nome}}" required>
                 <input type="email" name="email" placeholder="E-mail" value="{{administrador.email}}" required>
-                <input type="password" name="senha" placeholder="Senha" value="{{administrador.senha}}" required>
+                <input type="password" name="senha" placeholder="Nova senha (opcional)" minlength="6" autocomplete="new-password">
+                <small>Deixe em branco para manter a senha atual.</small>
                 <select name="cargo">
                     <option value="Administrador Mestre" {{#if (eq administrador.cargo "Administrador Mestre")}}selected{{/if}}>Administrador Mestre</option>
                     <option value="Bibliotecário" {{#if (eq administrador.cargo "Bibliotecário")}}selected{{/if}}>Bibliotecário</option>

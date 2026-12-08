@@ -7,7 +7,7 @@ const { verificarAdmin, verificarUsuario } = require("../middlewares/auth");
 router.get("/doar", verificarUsuario, async (req, res) => {
   try {
     const livros = await Livro.findAll({
-      where: { contaId: req.session.usuario.id },
+      where: { contaId: req.user.id },
       raw: true,
     });
     res.render("livros/doar", { livros });
@@ -25,8 +25,8 @@ router.get("/doar/recibo/:id", async (req, res) => {
       return res.status(404).send("Doação não encontrada.");
     }
     if (
-      req.session.usuario.tipo !== "admin" &&
-      livro.contaId !== req.session.usuario.id
+      req.user.tipo !== "admin" &&
+      livro.contaId !== req.user.id
     ) {
       return res.status(403).render("login/acessoNegado", {
         mensagem: "Você só pode ver seus próprios livros.",
@@ -59,7 +59,7 @@ router.post("/doar/add", verificarUsuario, async (req, res) => {
       autor,
       estadoConservacao,
       dataDoacao: new Date(),
-      contaId: req.session.usuario.id,
+      contaId: req.user.id,
       status: "Pendente",
     });
 
@@ -75,7 +75,7 @@ router.post("/doar/remove", verificarUsuario, async (req, res) => {
 
   try {
     await Livro.destroy({
-      where: { id, contaId: req.session.usuario.id },
+      where: { id, contaId: req.user.id },
     });
     res.redirect("/livros/doar");
   } catch (erro) {

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Configurações da conta</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #d8bb8f; color: #3f2a19; }
+        .card { max-width: 460px; margin: auto; background: #fff; border: 1px solid #743513; border-radius: 8px; padding: 24px; }
+        form { display: grid; gap: 10px; }
+        input { padding: 9px; }
+        button { background: #743513; color: #fff; border: 0; border-radius: 4px; padding: 10px 14px; cursor: pointer; }
+        a { color: #743513; }
+        .erro { padding: 10px; margin: 12px 0; background: #fff3f3; color: #8b1f1f; border: 1px solid #d98c8c; border-radius: 6px; }
+        small { color: #665; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <a href="/contas/minha">← Voltar para minha conta</a>
+        <h1>Configurações da conta</h1>
+
+        {{#if erro}}
+            <div class="erro" role="alert">{{erro}}</div>
+        {{/if}}
+
+        <form action="/contas/minha/configuracoes" method="POST">
+            <label for="nome">Nome</label>
+            <input id="nome" type="text" name="nome" value="{{conta.nome}}" autocomplete="name" required>
+
+            <label for="email">E-mail</label>
+            <input id="email" type="email" name="email" value="{{conta.email}}" autocomplete="email" required>
+
+            <label for="senhaAtual">Senha atual</label>
+            <input id="senhaAtual" type="password" name="senhaAtual" autocomplete="current-password" required>
+
+            <label for="novaSenha">Nova senha (opcional)</label>
+            <input id="novaSenha" type="password" name="novaSenha" minlength="6" autocomplete="new-password">
+            <small>Deixe em branco para manter a senha atual.</small>
+
+            <button type="submit">Salvar alterações</button>
+        </form>
+    </main>
+</body>
+</html>

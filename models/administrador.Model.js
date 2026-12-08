@@ -1,15 +1,7 @@
 const { DataTypes } = require("sequelize");
-const crypto = require("crypto");
-const { promisify } = require("util");
 const sequelize = require("../config/bd");
-
-const scrypt = promisify(crypto.scrypt);
-
-async function hashSenha(senha) {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = await scrypt(senha, salt, 64);
-  return `${salt}:${hash.toString("hex")}`;
-}
+const Conta = require("./conta.Model");
+const { hashSenha } = require("../utils/senha");
 
 const Administrador = sequelize.define("Administrador", {
   id: {
@@ -60,6 +52,14 @@ Administrador.bootstrapFromEnvironment = async function bootstrapFromEnvironment
   const existente = await Administrador.findOne({ where: { email } });
   if (existente) {
     return existente;
+  }
+
+  const contaExistente = await Conta.findOne({ where: { email } });
+  if (contaExistente) {
+    console.warn(
+      "Administrador não criado: ADMIN_EMAIL já pertence a uma conta de usuário.",
+    );
+    return null;
   }
 
   return Administrador.create({

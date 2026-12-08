@@ -20,20 +20,26 @@
                         {{#each contas}}<option value="{{this.id}}">{{this.nome}} ({{this.email}})</option>{{/each}}
                     </select>
                 </div>
-
+                <div class="col-md-3"><input type="tel" name="telefone" class="form-control" placeholder="Telefone"></div>
+                <div class="col-md-3"><input type="text" name="cidade" class="form-control" placeholder="Cidade"></div>
+                <div class="col-md-3"><input type="text" name="biografia" class="form-control" placeholder="Biografia"></div>
                 <div class="col-12"><button type="submit" class="btn text-white" style="background-color: #743513;">Salvar Perfil</button></div>
             </form>
         </div>
         <div class="card p-4 shadow-sm" style="background-color: #fffaf2;">
             <h4 class="fw-bold mb-3" style="color: #743513;">Perfis Cadastrados</h4>
             <table class="table table-bordered align-middle bg-white">
-                <thead class="table-light"><tr><th>Conta</th><th>Ações</th></tr></thead>
+                <thead class="table-light"><tr><th>Conta</th><th>Telefone</th><th>Cidade</th><th>Biografia</th><th>Ações</th></tr></thead>
                 <tbody>
                     {{#each perfis}}
                     <tr>
                         <td>{{this.Contum.nome}}</td>
-                        <td><form action="/extras/perfis/editar/{{this.id}}" method="POST" class="d-flex gap-2">
-                        <td class="d-flex gap-2"><button type="submit" class="btn btn-warning btn-sm">Editar</button></form>
+                        <td><input form="perfil-editar-{{this.id}}" type="tel" name="telefone" value="{{this.telefone}}" class="form-control form-control-sm"></td>
+                        <td><input form="perfil-editar-{{this.id}}" type="text" name="cidade" value="{{this.cidade}}" class="form-control form-control-sm"></td>
+                        <td><input form="perfil-editar-{{this.id}}" type="text" name="biografia" value="{{this.biografia}}" class="form-control form-control-sm"></td>
+                        <td class="d-flex gap-2">
+                            <form id="perfil-editar-{{this.id}}" action="/extras/perfis/editar/{{this.id}}" method="POST"></form>
+                            <button form="perfil-editar-{{this.id}}" type="submit" class="btn btn-warning btn-sm">Editar</button>
                             <form action="/extras/perfis/delete" method="POST"><input type="hidden" name="id" value="{{this.id}}"><button type="submit" class="btn btn-danger btn-sm">Excluir</button></form>
                         </td>
                     </tr>

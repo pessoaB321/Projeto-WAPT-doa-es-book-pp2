@@ -26,8 +26,10 @@
                     {{#each tags}}
                     <tr>
                         <td>{{this.id}}</td>
-                        <td><form action="/extras/tags/editar/{{this.id}}" method="POST" class="d-flex gap-2"><input type="text" name="nome" value="{{this.nome}}" class="form-control form-control-sm" required></td>
-                        <td class="d-flex gap-2"><button type="submit" class="btn btn-warning btn-sm">Editar</button></form>
+                        <td><input form="tag-editar-{{this.id}}" type="text" name="nome" value="{{this.nome}}" class="form-control form-control-sm" required></td>
+                        <td class="d-flex gap-2">
+                            <form id="tag-editar-{{this.id}}" action="/extras/tags/editar/{{this.id}}" method="POST"></form>
+                            <button form="tag-editar-{{this.id}}" type="submit" class="btn btn-warning btn-sm">Editar</button>
                             <form action="/extras/tags/delete" method="POST"><input type="hidden" name="id" value="{{this.id}}"><button type="submit" class="btn btn-danger btn-sm">Excluir</button></form>
                         </td>
                     </tr>

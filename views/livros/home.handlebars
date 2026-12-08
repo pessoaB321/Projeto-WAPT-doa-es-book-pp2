@@ -44,6 +44,9 @@
             text-decoration: none;
             font-size: 14px;
             transition: background-color 0.2s;
+            background: transparent;
+            cursor: pointer;
+            font-family: inherit;
         }
         .outline-btn:hover { background-color: rgba(225, 189, 125, 0.2); }
         .container { max-width: 980px; width: 100%; margin: 36px auto; padding: 0 20px; flex: 1; }
@@ -184,10 +187,12 @@
                 {{#if isUsuario}}
                     <a href="/contas/minha" class="outline-btn">Minha conta</a>
                 {{/if}}
-                <a href="/logout" class="outline-btn">Sair</a>
+                <form action="/logout" method="POST">
+                    <button type="submit" class="outline-btn">Sair</button>
+                </form>
             {{else}}
-                <a href="/contas" class="link-btn">Conta de usuário</a>
-                <a href="/admin/login" class="outline-btn">Conta de administrador</a>
+                <a href="/contas/novo" class="link-btn">Criar conta</a>
+                <a href="/login" class="outline-btn">Entrar</a>
             {{/if}}
         </div>
     </header>
@@ -209,6 +214,7 @@
                     <a href="/livros/doar" class="secondary-btn">Ver livros cadastrados</a>
                     {{/if}}
                     {{#if isAdmin}}
+                    <a href="/admin" class="secondary-btn">Painel administrativo</a>
                     <a href="/contas" class="primary-btn">Gerenciar contas ({{totalContas}})</a>
                     <a href="/livros/aprovacoes" class="secondary-btn">Livros pendentes ({{totalLivros}})</a>
                     {{/if}}

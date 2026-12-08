@@ -36,6 +36,7 @@
             <div class="card">
                 <strong>{{this.nome}}</strong>
                 <p>E-mail: {{this.email}}</p>
+                <a href="/contas/editar/{{this.id}}">Editar</a>
                 <form class="inline" action="/contas/delete" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir esta conta?');">
                     <input type="hidden" name="id" value="{{this.id}}">
                     <button class="delete-btn" type="submit">Excluir</button>

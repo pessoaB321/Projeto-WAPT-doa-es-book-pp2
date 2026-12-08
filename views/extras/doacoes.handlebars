@@ -46,9 +46,16 @@
                         <td>{{this.id}}</td>
                         <td>{{this.Contum.nome}}</td>
                         <td>{{this.Livro.titulo}}</td>
-                        <td><form action="/extras/doacoes/editar/{{this.id}}" method="POST" class="d-flex gap-2"><input type="text" name="observacao" value="{{this.observacao}}" class="form-control form-control-sm"></td>
-                        <td><select name="status" class="form-select form-select-sm"><option value="Concluída">Concluída</option><option value="Pendente">Pendente</option></select></td>
-                        <td class="d-flex gap-2"><button type="submit" class="btn btn-warning btn-sm">Editar</button></form>
+                        <td><input form="doacao-editar-{{this.id}}" type="text" name="observacao" value="{{this.observacao}}" class="form-control form-control-sm"></td>
+                        <td>
+                            <select form="doacao-editar-{{this.id}}" name="status" class="form-select form-select-sm">
+                                <option value="Concluída" {{#if (eq this.status "Concluída")}}selected{{/if}}>Concluída</option>
+                                <option value="Pendente" {{#if (eq this.status "Pendente")}}selected{{/if}}>Pendente</option>
+                            </select>
+                        </td>
+                        <td class="d-flex gap-2">
+                            <form id="doacao-editar-{{this.id}}" action="/extras/doacoes/editar/{{this.id}}" method="POST"></form>
+                            <button form="doacao-editar-{{this.id}}" type="submit" class="btn btn-warning btn-sm">Editar</button>
                             <form action="/extras/doacoes/delete" method="POST"><input type="hidden" name="id" value="{{this.id}}"><button type="submit" class="btn btn-danger btn-sm">Excluir</button></form>
                         </td>
                     </tr>

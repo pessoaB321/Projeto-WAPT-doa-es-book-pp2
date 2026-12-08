@@ -1,176 +1,231 @@
-﻿const express = require('express');
-const router = express.Router();
-const { Op } = require('sequelize');
+const express = require("express");
+const { Op } = require("sequelize");
+const { Administrador, Conta, Livro } = require("../models");
+const { hashSenha } = require("../utils/senha");
 
-const Administrador = require('../models/administrador.Model');
+const router = express.Router();
+const cargosPermitidos = new Set([
+  "Administrador Mestre",
+  "Bibliotecário",
+  "Funcionário do IFPE",
+]);
+const statusPermitidos = new Set(["Ativo", "Desligado"]);
 
 function getFotoValue(body) {
-    if (typeof body?.foto === 'string') {
-        const foto = body.foto.trim();
-        return foto || null;
-    }
+  if (typeof body.foto === "string") {
+    const foto = body.foto.trim();
+    return foto || null;
+  }
 
-    return null;
+  return null;
 }
 
 async function emailDisponivel(email, idAtual = null) {
-    const where = { email };
+  const where = { email };
 
-    if (idAtual) {
-        where.id = { [Op.ne]: idAtual };
-    }
+  if (idAtual) {
+    where.id = { [Op.ne]: idAtual };
+  }
 
-    const existente = await Administrador.findOne({ where });
-    return !existente;
+  const [administrador, conta] = await Promise.all([
+    Administrador.findOne({ where }),
+    Conta.findOne({ where: { email } }),
+  ]);
+  return !administrador && !conta;
 }
 
-router.post('/novo', async (req, res) => {
-    const nome = (req.body.nome || '').trim();
-    const email = (req.body.email || '').trim().toLowerCase();
-    const senha = (req.body.senha || '').trim();
-    const cargo = req.body.cargo || 'Administrador';
-    const status = req.body.status || 'Ativo';
-    const foto = getFotoValue(req.body);
+router.get("/", async (req, res) => {
+  const termo = (req.query.busca || "").toString().trim();
+  const where = termo
+    ? {
+        [Op.or]: [
+          { nome: { [Op.like]: `%${termo}%` } },
+          { email: { [Op.like]: `%${termo}%` } },
+        ],
+      }
+    : undefined;
 
-    if (!nome || !email || !senha) {
-        return res.status(400).render('livros/configADM', {
-            erro: 'Preencha nome, e-mail e senha para cadastrar o administrador.',
-            editando: false
-        });
-    }
+  const [administradores, contasTotal, livrosPendentes] = await Promise.all([
+    Administrador.findAll({
+      raw: true,
+      attributes: { exclude: ["senha"] },
+      where,
+    }),
+    Conta.count(),
+    Livro.count({ where: { status: "Pendente" } }),
+  ]);
 
-    try {
-        const disponivel = await emailDisponivel(email);
-
-        if (!disponivel) {
-            return res.status(400).render('livros/configADM', {
-                erro: 'Este e-mail já está cadastrado para outro administrador.',
-                editando: false
-            });
-        }
-
-        await Administrador.create({
-            nome,
-            email,
-            senha: await Administrador.hashSenha(senha),
-            cargo,
-            status,
-            foto
-        });
-        res.redirect('/admin');
-    } catch (erro) {
-        console.error('Erro ao cadastrar administrador:', erro);
-        res.status(500).render('livros/configADM', {
-            erro: 'Não foi possível cadastrar o administrador. Verifique os dados informados.',
-            editando: false
-        });
-    }
+  res.render("livros/adm", {
+    administradores,
+    termo,
+    currentAdmin: req.user,
+    contasTotal,
+    livrosPendentes,
+  });
 });
 
-router.get('/editar/:id', async (req, res) => {
-    const { id } = req.params;
+router.get("/novo", (req, res) => {
+  res.render("livros/configADM");
+});
 
-    const administrador = await Administrador.findByPk(id, { raw: true });
+router.post("/novo", async (req, res) => {
+  const nome = (req.body.nome || "").trim();
+  const email = (req.body.email || "").trim().toLowerCase();
+  const senha = (req.body.senha || "").trim();
+  const cargo = req.body.cargo || "Bibliotecário";
+  const status = req.body.status || "Ativo";
+  const foto = getFotoValue(req.body);
 
+  if (
+    !nome ||
+    !email.includes("@") ||
+    senha.length < 6 ||
+    !cargosPermitidos.has(cargo) ||
+    !statusPermitidos.has(status)
+  ) {
+    return res.status(400).render("livros/configADM", {
+      erro: "Informe dados válidos e uma senha com pelo menos 6 caracteres.",
+    });
+  }
+
+  try {
+    if (!(await emailDisponivel(email))) {
+      return res.status(400).render("livros/configADM", {
+        erro: "Este e-mail já está cadastrado para outro administrador.",
+      });
+    }
+
+    await Administrador.create({
+      nome,
+      email,
+      senha: await hashSenha(senha),
+      cargo,
+      status,
+      foto,
+    });
+    return res.redirect("/admin");
+  } catch (erro) {
+    console.error("Erro ao cadastrar administrador:", erro);
+    return res.status(500).render("livros/configADM", {
+      erro: "Não foi possível cadastrar o administrador.",
+    });
+  }
+});
+
+router.get("/editar/:id", async (req, res) => {
+  const administrador = await Administrador.findByPk(req.params.id, {
+    raw: true,
+    attributes: { exclude: ["senha"] },
+  });
+
+  if (!administrador) {
+    return res.status(404).send("Administrador não encontrado.");
+  }
+
+  return res.render("livros/configADM", {
+    administrador,
+    editando: true,
+  });
+});
+
+router.post("/editar/:id", async (req, res) => {
+  const { id } = req.params;
+  const nome = (req.body.nome || "").trim();
+  const email = (req.body.email || "").trim().toLowerCase();
+  const senha = (req.body.senha || "").trim();
+  const cargo = req.body.cargo || "Bibliotecário";
+  const status = req.body.status || "Ativo";
+  const foto = getFotoValue(req.body);
+  const administradorAtual = {
+    id,
+    nome,
+    email,
+    cargo,
+    status,
+    foto,
+  };
+
+  if (
+    !nome ||
+    !email.includes("@") ||
+    (senha && senha.length < 6) ||
+    !cargosPermitidos.has(cargo) ||
+    !statusPermitidos.has(status)
+  ) {
+    return res.status(400).render("livros/configADM", {
+      erro: "Informe dados válidos; a nova senha deve ter pelo menos 6 caracteres.",
+      administrador: administradorAtual,
+      editando: true,
+    });
+  }
+
+  if (String(req.user.id) === String(id) && status !== "Ativo") {
+    return res.status(400).render("livros/configADM", {
+      erro: "Não é possível desativar o administrador da sessão atual.",
+      administrador: administradorAtual,
+      editando: true,
+    });
+  }
+
+  try {
+    if (!(await emailDisponivel(email, id))) {
+      return res.status(400).render("livros/configADM", {
+        erro: "Este e-mail já está cadastrado para outro administrador.",
+        administrador: administradorAtual,
+        editando: true,
+      });
+    }
+
+    const dados = { nome, email, cargo, status, foto };
+    if (senha) {
+      dados.senha = await hashSenha(senha);
+    }
+
+    const [atualizados] = await Administrador.update(dados, {
+      where: { id },
+    });
+
+    if (!atualizados) {
+      return res.status(404).send("Administrador não encontrado.");
+    }
+
+    return res.redirect("/admin");
+  } catch (erro) {
+    console.error("Erro ao editar administrador:", erro);
+    return res.status(500).render("livros/configADM", {
+      erro: "Não foi possível editar o administrador.",
+      administrador: administradorAtual,
+      editando: true,
+    });
+  }
+});
+
+router.post("/delete", async (req, res) => {
+  const { id } = req.body;
+
+  if (String(req.user.id) === String(id)) {
+    return res.status(400).send("Não é possível excluir o administrador da sessão atual.");
+  }
+
+  try {
+    const administrador = await Administrador.findByPk(id);
     if (!administrador) {
-        return res.status(404).send('Administrador não encontrado.');
+      return res.status(404).send("Administrador não encontrado.");
     }
 
-    res.render('livros/configADM', {
-        administrador,
-        editando: true
-    });
-});
-
-router.post('/editar/:id', async (req, res) => {
-    const { id } = req.params;
-    const nome = (req.body.nome || '').trim();
-    const email = (req.body.email || '').trim().toLowerCase();
-    const senha = (req.body.senha || '').trim();
-    const cargo = req.body.cargo || 'Administrador';
-    const status = req.body.status || 'Ativo';
-    const foto = getFotoValue(req.body);
-
-    if (!nome || !email || !senha) {
-        return res.status(400).render('livros/configADM', {
-            erro: 'Preencha nome, e-mail e senha para editar o administrador.',
-            editando: true,
-            administrador: { id, nome, email, senha, cargo, status, foto }
-        });
+    if (
+      administrador.status === "Ativo" &&
+      (await Administrador.count({ where: { status: "Ativo" } })) <= 1
+    ) {
+      return res.status(400).send("Não é possível excluir o último administrador ativo.");
     }
 
-    try {
-        const disponivel = await emailDisponivel(email, id);
-
-        if (!disponivel) {
-            return res.status(400).render('livros/configADM', {
-                erro: 'Este e-mail já está cadastrado para outro administrador.',
-                editando: true,
-                administrador: { id, nome, email, senha, cargo, status, foto }
-            });
-        }
-
-        await Administrador.update(
-            {
-                nome,
-                email,
-                senha: await Administrador.hashSenha(senha),
-                cargo,
-                status,
-                foto
-            },
-            { where: { id } }
-        );
-        res.redirect('/admin');
-    } catch (erro) {
-        console.error('Erro ao editar administrador:', erro);
-        res.status(500).render('livros/configADM', {
-            erro: 'Não foi possível editar o administrador. Verifique os dados informados.',
-            editando: true,
-            administrador: { id, nome, email, senha, cargo, status, foto }
-        });
-    }
-});
-
-router.get('/', async (req, res) => {
-    const termo = (req.query.busca || '').toString().trim();
-
-    let administradores = [];
-
-    if (termo) {
-        administradores = await Administrador.findAll({
-            raw: true,
-            where: {
-                [Op.or]: [
-                    { nome: { [Op.like]: `%${termo}%` } },
-                    { email: { [Op.like]: `%${termo}%` } }
-                ]
-            }
-        });
-    } else {
-        administradores = await Administrador.findAll({ raw: true });
-    }
-
-    res.render('livros/adm', {
-        administradores,
-        termo
-    });
-});
-
-router.post('/delete', async (req, res) => {
-    const { id } = req.body;
-
-    try {
-        await Administrador.destroy({ where: { id } });
-        res.redirect('/admin');
-    } catch (erro) {
-        console.error('Erro ao deletar administrador:', erro);
-        res.status(500).send('Não foi possível deletar o administrador.');
-    }
-});
-
-router.get('/novo', (req, res) => {
-    res.render('livros/configADM');
+    await administrador.destroy();
+    return res.redirect("/admin");
+  } catch (erro) {
+    console.error("Erro ao excluir administrador:", erro);
+    return res.status(500).send("Não foi possível excluir o administrador.");
+  }
 });
 
 module.exports = router;

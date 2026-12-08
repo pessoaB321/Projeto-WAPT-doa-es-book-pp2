@@ -1,84 +1,99 @@
-const crypto = require("crypto");
-const { promisify } = require("util");
 const express = require("express");
 const { Op } = require("sequelize");
 const Conta = require("../models/conta.Model");
+const Administrador = require("../models/administrador.Model");
 const Livro = require("../models/livro.model");
-const { verificarAdmin } = require("../middlewares/auth");
+const {
+  verificarAdmin,
+  verificarLogin,
+  verificarUsuario,
+} = require("../middlewares/auth");
+const { hashSenha, verificarSenha } = require("../utils/senha");
 
 const router = express.Router();
-const scrypt = promisify(crypto.scrypt);
 
-async function hashSenha(senha) {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = await scrypt(senha, salt, 64);
-  return `${salt}:${hash.toString("hex")}`;
-}
-
-async function verificarSenha(senhaDigitada, senhaSalva) {
-  if (senhaSalva && senhaSalva.includes(":")) {
-    const [salt, hashOriginal] = senhaSalva.split(":");
-    const hashBuffer = await scrypt(senhaDigitada, salt, 64);
-    const hashOriginalBuffer = Buffer.from(hashOriginal, "hex");
-
-    if (hashBuffer.length !== hashOriginalBuffer.length) {
-      return false;
-    }
-    return crypto.timingSafeEqual(hashBuffer, hashOriginalBuffer);
-  }
-  return senhaDigitada === senhaSalva;
-}
-
-router.get("/login", (req, res) => {
-  if (req.session && req.session.usuario) {
-    return res.redirect("/");
-  }
-  res.render("livros/loginConta");
+router.get("/minha", verificarUsuario, (req, res) => {
+  res.render("livros/minhaConta", { usuario: req.user });
 });
 
-router.post("/login", async (req, res) => {
+router.get("/minha/configuracoes", verificarUsuario, async (req, res) => {
+  const conta = await Conta.findByPk(req.user.id, {
+    raw: true,
+    attributes: ["id", "nome", "email"],
+  });
+
+  if (!conta) {
+    return res.status(404).send("Conta não encontrada.");
+  }
+
+  return res.render("livros/configMinhaConta", { conta });
+});
+
+router.post("/minha/configuracoes", verificarUsuario, async (req, res) => {
+  const nome = (req.body.nome || "").trim();
   const email = (req.body.email || "").trim().toLowerCase();
-  const senha = req.body.senha || "";
+  const senhaAtual = req.body.senhaAtual || "";
+  const novaSenha = req.body.novaSenha || "";
+  const contaForm = { id: req.user.id, nome, email };
 
-  if (!email || !senha) {
-    return res.status(400).render("livros/loginConta", {
-      erro: "Informe seu e-mail e senha para entrar.",
+  if (!nome || !email.includes("@") || !senhaAtual) {
+    return res.status(400).render("livros/configMinhaConta", {
+      conta: contaForm,
+      erro: "Preencha nome, e-mail e senha atual.",
     });
+  }
 
-    router.post("/logout", (req, res) => {
-      req.session.destroy(() => res.redirect("/login"));
-    });
-
-    router.get("/minha", (req, res) => {
-      const usuario = req.session && req.session.usuario;
-      if (!usuario || usuario.tipo !== "usuario") {
-        return res.status(403).render("login/acessoNegado", {
-          mensagem: "Acesso exclusivo para usuários.",
-        });
-      }
-      res.render("livros/minhaConta", { usuario });
+  if (novaSenha && novaSenha.length < 6) {
+    return res.status(400).render("livros/configMinhaConta", {
+      conta: contaForm,
+      erro: "A nova senha deve ter pelo menos 6 caracteres.",
     });
   }
 
   try {
-    const conta = await Conta.findOne({ where: { email } });
-    if (conta && (await verificarSenha(senha, conta.senha))) {
-      req.session.usuario = {
-        id: conta.id,
-        nome: conta.nome,
-        email: conta.email,
-        tipo: "usuario",
-      };
-      return res.redirect("/");
+    const conta = await Conta.findByPk(req.user.id);
+    if (!conta) {
+      return res.status(404).send("Conta não encontrada.");
     }
 
-    return res.status(401).render("livros/loginConta", {
-      erro: "E-mail ou senha inválidos.",
+    if (!(await verificarSenha(senhaAtual, conta.senha))) {
+      return res.status(401).render("livros/configMinhaConta", {
+        conta: contaForm,
+        erro: "A senha atual está incorreta.",
+      });
+    }
+
+    const emailExistente = await Conta.findOne({
+      where: { email, id: { [Op.ne]: req.user.id } },
     });
+    const emailDeAdministrador = await Administrador.findOne({
+      where: { email },
+    });
+    if (emailExistente || emailDeAdministrador) {
+      return res.status(409).render("livros/configMinhaConta", {
+        conta: contaForm,
+        erro: "Este e-mail já está cadastrado em outra conta.",
+      });
+    }
+
+    const dados = { nome, email };
+    if (novaSenha) {
+      dados.senha = await hashSenha(novaSenha);
+    }
+
+    const [atualizadas] = await Conta.update(dados, {
+      where: { id: req.user.id },
+    });
+    if (!atualizadas) {
+      return res.status(404).send("Conta não encontrada.");
+    }
+
+    return res.redirect("/contas/minha");
   } catch (erro) {
-    console.error("Erro ao realizar login da conta:", erro);
-    return res.status(500).render("livros/loginConta", {
-      erro: "Erro interno ao processar o login.",
+    console.error("Erro ao atualizar configurações da conta:", erro);
+    return res.status(500).render("livros/configMinhaConta", {
+      conta: contaForm,
+      erro: "Não foi possível atualizar as configurações da conta.",
     });
   }
 });
@@ -128,7 +143,10 @@ router.post("/novo", async (req, res) => {
 
   try {
     const existente = await Conta.findOne({ where: { email } });
-    if (existente) {
+    const administradorExistente = await Administrador.findOne({
+      where: { email },
+    });
+    if (existente || administradorExistente) {
       return res.status(400).render("livros/configConta", {
         erro: "Este e-mail já está cadastrado.",
         conta: { nome, email },
@@ -181,7 +199,10 @@ router.post("/editar/:id", verificarAdmin, async (req, res) => {
     const existente = await Conta.findOne({
       where: { email, id: { [Op.ne]: id } },
     });
-    if (existente) {
+    const administradorExistente = await Administrador.findOne({
+      where: { email },
+    });
+    if (existente || administradorExistente) {
       return res.status(400).render("livros/configConta", {
         erro: "Este e-mail já está cadastrado para outra conta.",
         conta,
@@ -209,13 +230,9 @@ router.post("/editar/:id", verificarAdmin, async (req, res) => {
   }
 });
 
-router.post("/delete", async (req, res) => {
+router.post("/delete", verificarLogin, async (req, res, next) => {
   try {
-    const usuario = req.session && req.session.usuario;
-    if (!usuario) {
-      return res.redirect("/login");
-    }
-
+    const usuario = req.user;
     const id = usuario.tipo === "admin" ? req.body.id : usuario.id;
     if (!id) {
       return res.status(400).send("Conta inválida.");
@@ -225,8 +242,20 @@ router.post("/delete", async (req, res) => {
     await Conta.destroy({ where: { id } });
 
     if (usuario.tipo === "usuario") {
-      req.session.destroy(() => res.redirect("/login"));
-      return;
+      return req.logout((erro) => {
+        if (erro) {
+          return next(erro);
+        }
+
+        req.session.destroy((erroAoEncerrarSessao) => {
+          if (erroAoEncerrarSessao) {
+            return next(erroAoEncerrarSessao);
+          }
+
+          res.clearCookie("doacoes.sid");
+          return res.redirect("/login");
+        });
+      });
     }
     res.redirect("/contas");
   } catch (erro) {
