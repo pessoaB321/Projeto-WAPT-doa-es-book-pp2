@@ -1,55 +1,66 @@
-function autenticado(req, res, next) {
-    if (req.isAuthenticated()) {
-        return next();
-    }
-
-    res.redirect('/login');
+function estaLogado(req) {
+  return (
+    (typeof req.isAuthenticated === "function" && req.isAuthenticated()) ||
+    Boolean(req.session && req.session.usuario)
+  );
 }
 
-function naoAutenticado(req, res, next) {
-    if (req.isAuthenticated()) {
-        return res.redirect('/');
-    }
+function obterUsuario(req) {
+  return req.user || (req.session && req.session.usuario) || null;
+}
 
-    next();
+function autenticado(req, res, next) {
+  if (estaLogado(req)) {
+    return next();
+  }
+  return res.redirect("/login");
 }
 
 function verificarLogin(req, res, next) {
-    return autenticado(req, res, next);
+  return autenticado(req, res, next);
+}
+
+function naoAutenticado(req, res, next) {
+  if (estaLogado(req)) {
+    return res.redirect("/");
+  }
+  return next();
 }
 
 function verificarAdmin(req, res, next) {
-    if (!req.isAuthenticated()) {
-        return res.redirect('/login');
-    }
+  const usuario = obterUsuario(req);
+  if (!usuario) {
+    return res.redirect("/login");
+  }
 
-    if (req.user.tipo !== 'admin') {
-        return res.status(403).render('login/acessoNegado', {
-            mensagem: 'Acesso exclusivo para administradores.'
-        });
-    }
+  if (usuario.tipo !== "admin") {
+    return res.status(403).render("login/acessoNegado", {
+      mensagem: "Acesso exclusivo para administradores.",
+    });
+  }
 
-    next();
+  return next();
 }
 
 function verificarUsuario(req, res, next) {
-    if (!req.isAuthenticated()) {
-        return res.redirect('/login');
-    }
+  const usuario = obterUsuario(req);
+  if (!usuario) {
+    return res.redirect("/login");
+  }
 
-    if (req.user.tipo !== 'usuario') {
-        return res.status(403).render('login/acessoNegado', {
-            mensagem: 'Acesso exclusivo para usuários.'
-        });
-    }
+  if (usuario.tipo !== "usuario") {
+    return res.status(403).render("login/acessoNegado", {
+      mensagem: "Acesso exclusivo para usuários.",
+    });
+  }
 
-    next();
+  return next();
 }
 
 module.exports = {
-    autenticado,
-    naoAutenticado,
-    verificarLogin,
-    verificarAdmin,
-    verificarUsuario
+  autenticado,
+  verificarLogin,
+  naoAutenticado,
+  verificarAdmin,
+  verificarUsuario,
 };
