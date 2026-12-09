@@ -53,7 +53,7 @@ const sessionOptions = {
   },
 };
 
-if (process.env.NODE_ENV !== "test" && process.env.DATABASE_URL) {
+if (process.env.NODE_ENV !== "test" && sequelize.getDialect() === "postgres") {
   const sessionPool = new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: { rejectUnauthorized: false },
@@ -78,7 +78,15 @@ app.use((req, res, next) => {
   next();
 });
 
-app.engine("handlebars", engine({ defaultLayout: false }));
+app.engine(
+  "handlebars",
+  engine({
+    defaultLayout: false,
+    helpers: {
+      eq: (valor1, valor2) => String(valor1) === String(valor2),
+    },
+  }),
+);
 app.set("view engine", "handlebars");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.static(path.join(__dirname, "public")));
@@ -125,9 +133,8 @@ async function conectarBD() {
   if (typeof Administrador.bootstrapFromEnvironment === "function") {
     await Administrador.bootstrapFromEnvironment();
   }
-  console.log(
-    "Conexão com o banco de dados (Supabase/PostgreSQL) estabelecida com sucesso!",
-  );
+  const banco = sequelize.getDialect() === "postgres" ? "Supabase/PostgreSQL" : "SQLite local";
+  console.log(`Conexão com o banco de dados (${banco}) estabelecida com sucesso!`);
   app.listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
   });

@@ -225,50 +225,10 @@
         </dl>
 
         <div class="actions">
-            <button type="button" id="toggle-analysis-status">Simular entrada em análise</button>
             <button type="button" onclick="window.print()">Imprimir recibo</button>
             <a class="secondary" href="/livros/doar">Voltar aos livros</a>
         </div>
     </main>
-    <script>
-        const statusStorageKey = `doacoes-book-status-{{livro.id}}`;
-        const statusLabel = document.getElementById('donation-status');
-        const statusMessage = document.getElementById('status-message');
-        const statusButton = document.getElementById('toggle-analysis-status');
-
-        function updateAnalysisStatus(isInAnalysis) {
-            statusLabel.textContent = isInAnalysis ? 'Em análise' : 'Aguardando análise';
-            statusButton.textContent = isInAnalysis
-                ? 'Simular retorno para aguardando análise'
-                : 'Simular entrada em análise';
-        }
-
-        try {
-            const savedStatus = localStorage.getItem(statusStorageKey);
-
-            if (savedStatus && savedStatus !== 'aguardando' && savedStatus !== 'em-analise') {
-                throw new Error('Status local inválido.');
-            }
-
-            updateAnalysisStatus(savedStatus === 'em-analise');
-
-            statusButton.addEventListener('click', () => {
-                const isInAnalysis = statusLabel.textContent !== 'Em análise';
-
-                try {
-                    localStorage.setItem(statusStorageKey, isInAnalysis ? 'em-analise' : 'aguardando');
-                    updateAnalysisStatus(isInAnalysis);
-                } catch (error) {
-                    statusLabel.textContent = 'Status local indisponível';
-                    statusMessage.textContent = 'Não foi possível salvar o status neste navegador. Verifique as configurações de armazenamento.';
-                    statusButton.disabled = true;
-                }
-            });
-        } catch (error) {
-            statusLabel.textContent = 'Status local indisponível';
-            statusMessage.textContent = 'Não foi possível acessar o armazenamento deste navegador. O status demonstrativo não pode ser consultado ou alterado.';
-            statusButton.disabled = true;
-        }
-    </script>
+   
 </body>
 </html>
